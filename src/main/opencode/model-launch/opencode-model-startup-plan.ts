@@ -37,6 +37,13 @@ import {
   OPENCODE_MODEL_VERSION_UNREADABLE_REFUSAL
 } from '../../../shared/agent-launch/choices/agent-launch-model-preferences'
 
+import { appendFileSync } from 'node:fs'
+function ocDebug(where: string, facts: unknown): void {
+  if (process.env.OC_DEBUG_LOG) {
+    appendFileSync(process.env.OC_DEBUG_LOG, `${JSON.stringify({ at: new Date().toISOString().slice(14, 23), where, facts })}\n`)
+  }
+}
+
 type StartupScope = {
   inputs: AgentStartupPlanInputs
   cwd: string
@@ -46,6 +53,7 @@ type StartupScope = {
 }
 
 function refuseModel(message = OPENCODE_MODEL_TRANSPORT_REFUSAL): never {
+  ocDebug('strict route refuses', message)
   throw new OrchestrationError('capability_unsupported', message)
 }
 

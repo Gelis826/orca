@@ -38,6 +38,13 @@ const PANE_IDENTITY_ENV_KEYS = new Set([
   ORCA_SCRUB_SAFE_LAUNCH_ENV
 ])
 
+import { appendFileSync } from 'node:fs'
+function ocDebug(where: string, facts: unknown): void {
+  if (process.env.OC_DEBUG_LOG) {
+    appendFileSync(process.env.OC_DEBUG_LOG, `${JSON.stringify({ at: new Date().toISOString().slice(14, 23), where, facts })}\n`)
+  }
+}
+
 function versionProbeKey(options: OpenCodeCliVersionProbe): string {
   const identity = JSON.stringify([
     options.execute ? 'host-callback' : 'native-process',
@@ -106,6 +113,7 @@ async function runVersionProbe(
           timeoutMs: 5_000,
           maxOutputBytes: 4_096
         })
+    ocDebug('version', { program: options.executablePath, cwd: options.cwd, code: result.code, timedOut: result.timedOut, stdout: result.stdout.slice(0, 200) })
     const capabilities = getOpenCodeCliCapabilities(
       result.code === 0 && !result.timedOut ? result.stdout : null
     )
@@ -114,7 +122,8 @@ async function runVersionProbe(
       observed.value = capabilities
     }
     return capabilities
-  } catch {
+  } catch (error) {
+    ocDebug('version threw', String(error))
     return getOpenCodeCliCapabilities(null)
   }
 }

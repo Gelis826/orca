@@ -5,6 +5,13 @@ import { probeOpenCodeLaunchModelContext } from './opencode-launch-model-context
 import { isVerifiedOpenCodeConfigModelVersion } from './opencode-model-version-policy'
 import { planOpenCodeRootModelRewrite } from './opencode-root-model-overlay'
 
+import { appendFileSync } from 'node:fs'
+function ocDebug(where: string, facts: unknown): void {
+  if (process.env.OC_DEBUG_LOG) {
+    appendFileSync(process.env.OC_DEBUG_LOG, `${JSON.stringify({ at: new Date().toISOString().slice(14, 23), where, facts })}\n`)
+  }
+}
+
 /** Moves a root `--model` into the launch's config overlay; anything it cannot apply stays as typed. */
 export async function applyOpenCodeRootModelOverlay(options: {
   command: string
@@ -24,6 +31,7 @@ export async function applyOpenCodeRootModelOverlay(options: {
     return options.command
   }
   const rewrite = planOpenCodeRootModelRewrite(options.command, options.shell, options.promptBody)
+  ocDebug('rewrite', { rewrite, version: options.version })
   if (!rewrite) {
     return options.command
   }
@@ -42,6 +50,7 @@ export async function applyOpenCodeRootModelOverlay(options: {
           env: options.probeEnv
         }).catch(() => null)
       : null
+  ocDebug('context', { executable, context })
   const launchModel = {
     configContent: options.probeEnv.OPENCODE_CONFIG_CONTENT,
     primaryAgent: context?.primaryAgent,

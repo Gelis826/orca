@@ -25,6 +25,13 @@ const intentKeys = [
   OPENCODE_STARTUP_EFFORT_ENV
 ]
 
+
+import { appendFileSync } from 'node:fs'
+function ocDebug(where: string, facts: unknown): void {
+  if (process.env.OC_DEBUG_LOG) {
+    appendFileSync(process.env.OC_DEBUG_LOG, `${JSON.stringify({ at: new Date().toISOString().slice(14, 23), where, facts })}\n`)
+  }
+}
 import { deleteRequestedEnvKeys } from '../pty/host-env/path'
 import { probeOpenCodeLaunchCapabilities } from './model-launch/opencode-launch-capabilities'
 import { reserveOpenCodeStartupPrompt } from './startup-prompts/opencode-startup-prompt-owner'
@@ -44,6 +51,9 @@ export async function prepareOpenCodePtyLaunch(options: {
   shell?: AgentStartupShell
 }): Promise<{ env: Record<string, string> | undefined; command: string | undefined }> {
   let command = options.command
+  if (options.agent === 'opencode' || options.command?.includes('opencode')) {
+    ocDebug('hook in', { command, shell: options.shell, cwd: options.cwd, agent: options.agent, fresh: options.isFreshLaunch, wsl: options.wsl, connectionId: options.connectionId, effort: options.env?.[OPENCODE_STARTUP_EFFORT_ENV] })
+  }
   const env = options.env ? { ...options.env } : undefined
   const requestedPrompt = env?.[OPENCODE_STARTUP_PROMPT_SHA256_ENV]
   const body = env?.[OPENCODE_STARTUP_PROMPT_BODY_ENV]
@@ -78,6 +88,9 @@ export async function prepareOpenCodePtyLaunch(options: {
     ...options,
     env: probeEnv
   })
+  if (capabilities) {
+    ocDebug('capabilities', capabilities)
+  }
   if (!capabilities || capabilities.pluginApi === 'unknown') {
     return { env, command }
   }
@@ -159,6 +172,7 @@ export async function prepareOpenCodePtyLaunch(options: {
       command = standalone
     }
   }
+  ocDebug('hook out', { command, config: launchEnv.OPENCODE_CONFIG_CONTENT })
   if (options.wsl) {
     addWslEnvKeys(launchEnv, ['ORCA_OPENCODE_PLUGIN_API'])
   }
